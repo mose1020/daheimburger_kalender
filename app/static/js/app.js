@@ -111,8 +111,8 @@
         `;
       } else {
         row.innerHTML = `
-          <td>${escapeHtml(formatDate(event.date))}</td>
-          <td>${escapeHtml(normalizeTime(event.time))}</td>
+          <td>${escapeHtml(weekdayShort(event.date))} ${escapeHtml(formatDate(event.date))}</td>
+          <td>${event.time ? escapeHtml(normalizeTime(event.time)) + " Uhr" : ""}</td>
           <td>${escapeHtml(event.title)}</td>
           <td class="row-actions">
             <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
@@ -491,7 +491,21 @@
     window.print();
   });
 
+  function initDatePickers() {
+    if (!window.flatpickr) return;
+    const options = {
+      locale: "de",
+      dateFormat: "Y-m-d",
+      altInput: true,
+      altFormat: "j. F Y",
+      onChange: renderAll,
+    };
+    window.flatpickr(elements.printFrom, options);
+    window.flatpickr(elements.printTo, options);
+  }
+
   setDefaultDates();
+  initDatePickers();
   renderAll();
   loadCalendar(false);
 })();

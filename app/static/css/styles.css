@@ -148,6 +148,34 @@ select {
   padding: 0.48rem 0.62rem;
 }
 
+/* flatpickr-Kalender ans Café-Farbschema anpassen */
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.flatpickr-day.today {
+  border-color: var(--accent-2);
+}
+
+.flatpickr-day.today:hover {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #fff;
+}
+
+.flatpickr-day:hover {
+  background: #f2ece4;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+  fill: var(--accent);
+}
+
 
 .file-button input {
   max-width: 230px;
@@ -222,7 +250,7 @@ h2 {
 
 .editor td:first-child,
 .editor th:first-child {
-  width: 116px;
+  width: 150px;
 }
 
 .editor td:nth-child(2),
