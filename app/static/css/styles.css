@@ -578,6 +578,7 @@ h2 {
 
   .toolbar,
   .editor,
+  .app-quit,
   .preview-panel > .section-heading {
     display: none !important;
   }
