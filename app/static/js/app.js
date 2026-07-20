@@ -513,17 +513,43 @@
   });
 
   const stopButton = document.getElementById("stopApp");
+
+  function closePage() {
+    // Hinweis zuerst anzeigen: Verweigert der Browser window.close()
+    // (z. B. weil der Tab nicht von der App geöffnet wurde), bleibt
+    // wenigstens die Meldung stehen.
+    document.body.innerHTML =
+      '<div class="app-stopped">Die App wurde beendet.<br>Sie können dieses Fenster jetzt schließen.</div>';
+    window.close();
+  }
+
   if (stopButton) {
     stopButton.addEventListener("click", async () => {
-      if (!confirm("App wirklich beenden? Danach kann dieses Browser-Fenster geschlossen werden.")) return;
+      if (!confirm("App wirklich beenden? Dieses Browser-Fenster schließt sich danach von selbst.")) return;
       try {
         await fetch("/api/shutdown", { method: "POST" });
       } catch (error) {
         // Der Server bricht die Verbindung beim Beenden ab – das ist in Ordnung.
       }
-      document.body.innerHTML =
-        '<div class="app-stopped">Die App wurde beendet.<br>Sie können dieses Fenster jetzt schließen.</div>';
+      closePage();
     });
+
+    // Wird die App über das Steuerfenster (oder dessen X) beendet, bleibt
+    // der Ping aus und die Seite schließt sich von selbst.
+    let missedPings = 0;
+    const pingTimer = setInterval(async () => {
+      try {
+        const response = await fetch("/api/ping", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        missedPings = 0;
+      } catch (error) {
+        missedPings += 1;
+        if (missedPings >= 2) {
+          clearInterval(pingTimer);
+          closePage();
+        }
+      }
+    }, 1000);
   }
 
   function initDatePickers() {

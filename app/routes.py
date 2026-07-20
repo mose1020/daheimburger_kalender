@@ -19,6 +19,13 @@ def index():
     return render_template("index.html", desktop=bool(current_app.config.get("REQUEST_SHUTDOWN")))
 
 
+@bp.get("/api/ping")
+def ping():
+    # Lebenszeichen für die Browser-Seite: bleibt die Antwort aus, wurde
+    # die App über das Steuerfenster beendet und die Seite schließt sich.
+    return {"status": "ok"}
+
+
 @bp.post("/api/shutdown")
 def shutdown():
     request_shutdown = current_app.config.get("REQUEST_SHUTDOWN")

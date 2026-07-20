@@ -128,6 +128,15 @@ button.secondary {
    damit der Versatz nicht mit dem margin-bottom des Gruppentitels kollabiert. */
 .control-group .actions {
   padding-top: 21px;
+  /* Alle Buttons ("Termine aktualisieren" bis "App beenden") in einer
+     Reihe auf gleicher Höhe halten – dafür sind sie etwas kompakter. */
+  flex-wrap: nowrap;
+}
+
+.control-group .actions button {
+  padding: 0.5rem 0.6rem;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 label {
@@ -589,6 +598,11 @@ h2 {
   .actions,
   .import-row {
     align-items: stretch;
+  }
+
+  /* Auf schmalen Bildschirmen dürfen die Buttons wieder umbrechen. */
+  .control-group .actions {
+    flex-wrap: wrap;
   }
 
   .preview-actions > *,
