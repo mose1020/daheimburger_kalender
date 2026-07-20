@@ -229,6 +229,34 @@ h2 {
   background: #eeeeec;
 }
 
+/* Manuell hinzugefügte Termine (stehen nicht im Google-Kalender).
+   Nur in der Terminliste markiert – die Druckvorschau bleibt neutral. */
+.editor tbody tr.row-manual,
+.editor tbody tr.row-manual:nth-child(odd) {
+  background: #fdf3d8;
+}
+
+.manual-hint {
+  margin: 12px 2px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.manual-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: #eebf3f;
+  color: #4a3305;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
 .editor td input {
   width: 100%;
   min-height: 36px;
@@ -578,7 +606,6 @@ h2 {
 
   .toolbar,
   .editor,
-  .app-quit,
   .preview-panel > .section-heading {
     display: none !important;
   }
@@ -631,17 +658,7 @@ h2 {
   }
 }
 
-/* Desktop-App: Leiste zum Beenden */
-.app-quit {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
+/* Desktop-App: Button zum Beenden */
 #stopApp {
   background: #fff;
   color: var(--accent);

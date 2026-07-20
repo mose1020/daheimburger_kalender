@@ -8,6 +8,7 @@
     clearRows: document.getElementById("clearRows"),
     eventRows: document.getElementById("eventRows"),
     statusText: document.getElementById("statusText"),
+    manualHint: document.getElementById("manualHint"),
     printMode: document.getElementById("printMode"),
     printButton: document.getElementById("printButton"),
     preview: document.getElementById("preview")
@@ -98,6 +99,7 @@
     list.forEach((event) => {
       const sourceIndex = events.indexOf(event);
       const row = document.createElement("tr");
+      if (event.manual) row.className = "row-manual";
       if (event === editingEvent) {
         row.className = "row-editing";
         row.innerHTML = `
@@ -110,10 +112,13 @@
           </td>
         `;
       } else {
+        const manualBadge = event.manual
+          ? ' <span class="manual-badge" title="Manuell hinzugefügt – steht nicht im Google-Kalender">manuell</span>'
+          : "";
         row.innerHTML = `
           <td>${escapeHtml(weekdayShort(event.date))} ${escapeHtml(formatDate(event.date))}</td>
           <td>${event.time ? escapeHtml(normalizeTime(event.time)) + " Uhr" : ""}</td>
-          <td>${escapeHtml(event.title)}</td>
+          <td>${escapeHtml(event.title)}${manualBadge}</td>
           <td class="row-actions">
             <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
             <button class="btn-delete" type="button" data-delete="${sourceIndex}">Löschen</button>
@@ -122,7 +127,11 @@
       }
       elements.eventRows.appendChild(row);
     });
-    elements.statusText.textContent = `${list.length} Termine`;
+    const manualCount = list.filter((event) => event.manual).length;
+    elements.statusText.textContent = manualCount
+      ? `${list.length} Termine · ${manualCount} manuell`
+      : `${list.length} Termine`;
+    elements.manualHint.hidden = manualCount === 0;
   }
 
   function escapeHtml(value) {
@@ -380,6 +389,10 @@
       .trim();
   }
 
+  function eventKey(event) {
+    return `${event.date}|${(event.title || "").trim().toLowerCase()}`;
+  }
+
   async function loadCalendar(showErrors) {
     elements.reloadCalendar.disabled = true;
     const previousLabel = elements.reloadCalendar.textContent;
@@ -389,7 +402,15 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const imported = parseIcs(await response.text());
       if (imported.length) {
-        events = imported;
+        // Manuell hinzugefügte Termine überleben das Aktualisieren.
+        // Taucht ein Termin inzwischen im Google-Kalender auf (gleicher
+        // Tag und Titel), gilt die Kalender-Version und die manuelle
+        // Kopie entfällt.
+        const importedKeys = new Set(imported.map(eventKey));
+        const manualEvents = events.filter(
+          (event) => event.manual && !importedKeys.has(eventKey(event))
+        );
+        events = [...imported, ...manualEvents];
         renderAll();
       } else if (showErrors) {
         alert("Im Google-Kalender wurden keine Termine gefunden.");
@@ -456,7 +477,7 @@
   });
 
   elements.addRow.addEventListener("click", () => {
-    const newEvent = { date: elements.printFrom.value || todayIso(), time: "14:00", title: "Cafe" };
+    const newEvent = { date: elements.printFrom.value || todayIso(), time: "14:00", title: "Cafe", manual: true };
     events.push(newEvent);
     saveEvents();
     startEditing(newEvent);

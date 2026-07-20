@@ -31,6 +31,9 @@
             <button id="reloadCalendar" type="button">Termine aktualisieren</button>
             <button id="addRow" type="button">Termin hinzufügen</button>
             <button id="clearRows" type="button">Liste leeren</button>
+            {% if desktop %}
+            <button id="stopApp" type="button">App beenden</button>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -58,6 +61,11 @@
           <tbody id="eventRows"></tbody>
         </table>
       </div>
+      <p id="manualHint" class="manual-hint" hidden>
+        <span class="manual-badge">manuell</span>
+        = selbst hinzugefügter Termin, steht nicht im Google-Kalender.
+        Er bleibt beim Aktualisieren erhalten und wird beim Drucken nicht farbig hervorgehoben.
+      </p>
     </section>
 
     <section class="preview-panel" aria-label="Druckvorschau">
@@ -78,12 +86,6 @@
       <div id="preview" class="preview triple" aria-live="polite"></div>
     </section>
 
-    {% if desktop %}
-    <section class="app-quit" aria-label="App beenden">
-      <span>Diese App läuft lokal auf diesem Rechner.</span>
-      <button id="stopApp" type="button">App beenden</button>
-    </section>
-    {% endif %}
   </main>
 
   <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
