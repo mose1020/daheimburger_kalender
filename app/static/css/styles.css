@@ -134,7 +134,9 @@ button.secondary {
 }
 
 .control-group .actions button {
-  padding: 0.5rem 0.6rem;
+  /* Gleiche Höhe wie die Datumsfelder (min-height der Eingabefelder). */
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
   font-size: 0.88rem;
   white-space: nowrap;
 }
