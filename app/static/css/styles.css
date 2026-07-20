@@ -1,0 +1,405 @@
+:root {
+  color-scheme: light;
+  --bg: #f3f1ec;
+  --paper: #ffffff;
+  --ink: #102021;
+  --muted: #5a6260;
+  --line: #c9cbc6;
+  --stripe: #d7d7d5;
+  --accent: #7b2d26;
+  --accent-2: #2c6f67;
+  --shadow: 0 18px 50px rgba(16, 32, 33, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  padding: 0.62rem 0.85rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.app {
+  width: min(1480px, calc(100% - 32px));
+  margin: 24px auto 48px;
+}
+
+.toolbar,
+.editor,
+.preview-panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+  padding: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.brand img {
+  display: block;
+  width: 210px;
+  height: auto;
+}
+
+.control-grid,
+.import-row,
+.actions,
+.preview-actions,
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(180px, 1fr));
+}
+
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+input,
+select {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  padding: 0.48rem 0.62rem;
+}
+
+.import-row,
+.actions {
+  margin-top: 14px;
+}
+
+.file-button input {
+  max-width: 230px;
+}
+
+.ics-url {
+  flex: 1 1 420px;
+}
+
+.section-heading {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+#statusText {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th {
+  background: #bfc0bd;
+  color: var(--ink);
+  text-align: left;
+  font-size: 0.9rem;
+  padding: 0.62rem;
+}
+
+td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.35rem;
+}
+
+tbody tr:nth-child(odd) {
+  background: #eeeeec;
+}
+
+td input {
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  min-height: 34px;
+  padding: 0.25rem;
+}
+
+td input:focus {
+  border-color: var(--accent-2);
+  background: #fff;
+}
+
+td:last-child,
+th:last-child {
+  width: 70px;
+  text-align: right;
+}
+
+.delete-row {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.preview {
+  background: #d6d8d4;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.print-sheet {
+  background: #fff;
+  color: #00181a;
+  margin: 0 auto;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.18);
+}
+
+.preview.triple .print-sheet,
+.preview.parish .print-sheet {
+  width: min(1120px, 100%);
+  aspect-ratio: 297 / 210;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.preview.parish .print-sheet {
+  grid-template-columns: 1fr;
+}
+
+.preview.poster .print-sheet {
+  width: min(720px, 100%);
+  min-height: 980px;
+}
+
+.print-copy {
+  min-width: 0;
+  border-left: 1px solid #dddddd;
+  display: flex;
+  flex-direction: column;
+}
+
+.print-copy:first-child {
+  border-left: 0;
+}
+
+.print-head {
+  min-height: 145px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #dddddd;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.print-logo {
+  display: block;
+  width: 155px;
+  height: auto;
+}
+
+.print-subtitle {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.print-title {
+  font-weight: 700;
+  font-size: 1.45rem;
+}
+
+.preview.poster .print-title {
+  font-size: 2.1rem;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 1rem;
+}
+
+.preview.poster .print-table {
+  font-size: 1.24rem;
+}
+
+.print-table thead th {
+  height: 54px;
+  vertical-align: bottom;
+  background: #b8b8b8;
+  padding: 0 8px 7px;
+  font-size: 0.82rem;
+}
+
+.print-table th:first-child,
+.print-table td:first-child {
+  width: 26%;
+  text-align: right;
+  font-weight: 700;
+}
+
+.print-table td {
+  padding: 6px 8px;
+  border: 0;
+}
+
+.print-table tbody tr:nth-child(odd) {
+  background: #d8d8d8;
+}
+
+.print-foot {
+  margin-top: auto;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px;
+}
+
+.preview.parish .print-copy {
+  max-width: 380px;
+  border-right: 1px solid #dddddd;
+}
+
+.preview.parish .print-sheet {
+  justify-items: start;
+}
+
+.empty-preview {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .control-grid {
+    grid-template-columns: repeat(2, minmax(160px, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .app {
+    width: min(100% - 18px, 1480px);
+    margin-top: 10px;
+  }
+
+  .toolbar,
+  .editor,
+  .preview-panel {
+    padding: 12px;
+  }
+
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-actions,
+  .actions,
+  .import-row {
+    align-items: stretch;
+  }
+
+  .preview-actions > *,
+  .actions button,
+  .import-row button,
+  .ics-url {
+    flex: 1 1 100%;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .toolbar,
+  .editor,
+  .preview-panel > .section-heading {
+    display: none !important;
+  }
+
+  .app {
+    width: 100%;
+    margin: 0;
+  }
+
+  .preview-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .preview {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: #fff;
+  }
+
+  .print-sheet {
+    width: 100% !important;
+    min-height: 0;
+    box-shadow: none;
+    margin: 0;
+    page-break-after: avoid;
+  }
+}
