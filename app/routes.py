@@ -14,7 +14,18 @@ ICS_MAX_BYTES = 4 * 1024 * 1024
 
 @bp.get("/")
 def index():
-    return render_template("index.html")
+    # Der "App beenden"-Button erscheint nur, wenn die App als Desktop-
+    # Programm läuft (der Launcher hinterlegt dann REQUEST_SHUTDOWN).
+    return render_template("index.html", desktop=bool(current_app.config.get("REQUEST_SHUTDOWN")))
+
+
+@bp.post("/api/shutdown")
+def shutdown():
+    request_shutdown = current_app.config.get("REQUEST_SHUTDOWN")
+    if not request_shutdown:
+        return {"error": "Beenden ist nur in der Desktop-App möglich."}, 400
+    request_shutdown()
+    return {"status": "stopping"}
 
 
 @bp.get("/api/ics")

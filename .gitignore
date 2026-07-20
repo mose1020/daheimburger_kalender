@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 .env
+
+# PyInstaller-Build-Artefakte (entstehen beim Ausführen von build_windows.bat)
+build/
+dist/
+*.spec

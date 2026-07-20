@@ -491,6 +491,20 @@
     window.print();
   });
 
+  const stopButton = document.getElementById("stopApp");
+  if (stopButton) {
+    stopButton.addEventListener("click", async () => {
+      if (!confirm("App wirklich beenden? Danach kann dieses Browser-Fenster geschlossen werden.")) return;
+      try {
+        await fetch("/api/shutdown", { method: "POST" });
+      } catch (error) {
+        // Der Server bricht die Verbindung beim Beenden ab – das ist in Ordnung.
+      }
+      document.body.innerHTML =
+        '<div class="app-stopped">Die App wurde beendet.<br>Sie können dieses Fenster jetzt schließen.</div>';
+    });
+  }
+
   function initDatePickers() {
     if (!window.flatpickr) return;
     const options = {

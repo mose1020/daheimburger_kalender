@@ -8,19 +8,21 @@ Kalenderadresse steht serverseitig in der `.env`.
 
 ```
 daheimburger_kalender/
-├── run.py                  # Startpunkt der Anwendung
+├── run.py                  # Startpunkt (Webserver-Modus)
+├── launcher.py             # Startpunkt der Desktop-App (mit Steuerfenster)
+├── build_windows.bat       # Baut die Windows-.exe
 ├── requirements.txt        # Python-Abhängigkeiten
 ├── .env.example            # Vorlage für die Konfiguration
 ├── .env                    # eigene Konfiguration (nicht im Git)
 ├── app/
 │   ├── __init__.py         # Flask-App-Factory, lädt die .env
-│   ├── routes.py           # Routen: Startseite + ICS-Proxy (/api/ics)
+│   ├── routes.py           # Routen: Startseite, ICS-Proxy, /api/shutdown
 │   ├── templates/
 │   │   └── index.html      # Die Webseite
 │   └── static/
-│       ├── css/styles.css
-│       ├── js/app.js
-│       └── img/daheimburger-logo.png
+│       ├── css/            # styles.css + flatpickr
+│       ├── js/             # app.js + flatpickr
+│       └── img/            # Logo + Reservierungs-QR-Code
 ```
 
 ## Einrichten & Starten
@@ -44,6 +46,31 @@ CALENDAR_ICS_URL=https://calendar.google.com/calendar/ical/info%40daheimburger.d
 
 Die Datei `.env` liegt bewusst **nicht** im Git-Repository. Als Vorlage dient
 `.env.example`. Nach einer Änderung an der `.env` den Server einmal neu starten.
+Ohne `.env` wird automatisch der Daheimburger-Kalender verwendet (der Standard
+ist in `app/__init__.py` hinterlegt) — die Windows-App läuft damit ohne weitere
+Einrichtung.
+
+## Windows-App (.exe) bauen
+
+Aus der App lässt sich eine eigenständige `DaheimburgerKalender.exe` erzeugen,
+die den Server startet, den Browser öffnet und ein kleines Steuerfenster zeigt.
+
+Auf einem **Windows-PC mit installiertem Python 3.10+** (bei der Installation
+„Add Python to PATH" anhaken):
+
+1. Den Projektordner auf den Windows-PC kopieren.
+2. `build_windows.bat` doppelklicken.
+
+Das Skript legt eine virtuelle Umgebung an, installiert die Abhängigkeiten samt
+PyInstaller und baut die Datei nach `dist\DaheimburgerKalender.exe`. Zum
+Weitergeben genügt diese eine Datei.
+
+**Beenden** lässt sich die App auf zwei Wegen: über den Button „App beenden" im
+Steuerfenster (oder das Fenster schließen) sowie über den Button „App beenden"
+unten auf der Browser-Seite.
+
+Beteiligte Dateien: `launcher.py` (Starter mit Steuerfenster) und
+`build_windows.bat` (Build-Skript).
 
 ## Wie die Kalenderdaten geladen werden
 

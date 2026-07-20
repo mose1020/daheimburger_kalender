@@ -629,3 +629,36 @@ h2 {
     aspect-ratio: auto;
   }
 }
+
+/* Desktop-App: Leiste zum Beenden */
+.app-quit {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+#stopApp {
+  background: #fff;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+#stopApp:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.app-stopped {
+  max-width: 520px;
+  margin: 18vh auto;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--ink);
+}

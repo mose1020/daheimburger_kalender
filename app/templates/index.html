@@ -77,6 +77,13 @@
       </div>
       <div id="preview" class="preview triple" aria-live="polite"></div>
     </section>
+
+    {% if desktop %}
+    <section class="app-quit" aria-label="App beenden">
+      <span>Diese App läuft lokal auf diesem Rechner.</span>
+      <button id="stopApp" type="button">App beenden</button>
+    </section>
+    {% endif %}
   </main>
 
   <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
