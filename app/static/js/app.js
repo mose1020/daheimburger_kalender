@@ -1,43 +1,20 @@
 (function () {
   const storageKey = "daheimburger-events-v1";
   const elements = {
-    startDate: document.getElementById("startDate"),
     printFrom: document.getElementById("printFrom"),
     printTo: document.getElementById("printTo"),
-    printTitle: document.getElementById("printTitle"),
-    icsFile: document.getElementById("icsFile"),
-    icsUrl: document.getElementById("icsUrl"),
-    loadUrl: document.getElementById("loadUrl"),
+    reloadCalendar: document.getElementById("reloadCalendar"),
     addRow: document.getElementById("addRow"),
-    loadSample: document.getElementById("loadSample"),
     clearRows: document.getElementById("clearRows"),
     eventRows: document.getElementById("eventRows"),
     statusText: document.getElementById("statusText"),
     printMode: document.getElementById("printMode"),
-    refreshPreview: document.getElementById("refreshPreview"),
     printButton: document.getElementById("printButton"),
     preview: document.getElementById("preview")
   };
 
   let events = loadEvents();
-
-  const sampleEvents = [
-    { date: "2026-09-13", time: "9:00", title: "Frühstück & Cafe" },
-    { date: "2026-09-17", time: "16:00", title: "Literaturcafe" },
-    { date: "2026-09-19", time: "14:00", title: "Nadelgeplapper" },
-    { date: "2026-09-20", time: "14:00", title: "Cafe" },
-    { date: "2026-09-24", time: "18:00", title: "Liederabend" },
-    { date: "2026-10-01", time: "19:00", title: "Raum für Risse" },
-    { date: "2026-10-03", time: "14:00", title: "Cafe & Kreativangebot" },
-    { date: "2026-10-04", time: "14:00", title: "Cafe" },
-    { date: "2026-10-08", time: "18:30", title: "Spieleabend" },
-    { date: "2026-10-11", time: "9:00", title: "Frühstück & Cafe" },
-    { date: "2026-10-15", time: "16:00", title: "Literaturcafe" },
-    { date: "2026-10-17", time: "14:00", title: "Nadelgeplapper" },
-    { date: "2026-10-18", time: "14:00", title: "Cafe" },
-    { date: "2026-10-22", time: "18:00", title: "Liederabend" },
-    { date: "2026-10-25", time: "9:00", title: "Frühstück & Cafe" }
-  ];
+  let editingEvent = null;
 
   function todayIso() {
     return new Date().toISOString().slice(0, 10);
@@ -72,14 +49,19 @@
     return date.toLocaleDateString("de-DE", { month: "long" });
   }
 
-  function suggestedTitle() {
-    const from = elements.printFrom.value;
-    const to = elements.printTo.value;
+  function autoTitle() {
+    // Überschrift aus den tatsächlich gelisteten Terminen ableiten:
+    // ein Monat -> "September", Spanne -> "September / Oktober".
+    const dates = previewEvents()
+      .map((event) => event.date)
+      .filter(Boolean)
+      .sort();
+    const from = dates[0] || elements.printFrom.value;
+    const to = dates[dates.length - 1] || elements.printTo.value;
     if (!from || !to) return "";
     const fromMonth = monthName(from);
     const toMonth = monthName(to);
-    if (fromMonth === toMonth) return fromMonth;
-    return `${fromMonth} / ${toMonth}`;
+    return fromMonth === toMonth ? fromMonth : `${fromMonth} / ${toMonth}`;
   }
 
   function normalizeTime(value) {
@@ -96,18 +78,17 @@
   }
 
   function filteredEvents() {
-    const start = elements.startDate.value;
-    return events.filter((event) => !start || event.date >= start);
-  }
-
-  function previewEvents() {
     const from = elements.printFrom.value;
     const to = elements.printTo.value;
-    return filteredEvents().filter((event) => {
+    return events.filter((event) => {
       if (from && event.date < from) return false;
       if (to && event.date > to) return false;
       return true;
     });
+  }
+
+  function previewEvents() {
+    return filteredEvents();
   }
 
   function renderEditor() {
@@ -117,12 +98,28 @@
     list.forEach((event) => {
       const sourceIndex = events.indexOf(event);
       const row = document.createElement("tr");
-      row.innerHTML = `
-        <td><input type="date" value="${escapeHtml(event.date)}" data-field="date" data-index="${sourceIndex}"></td>
-        <td><input type="text" value="${escapeHtml(event.time)}" data-field="time" data-index="${sourceIndex}" placeholder="14:00"></td>
-        <td><input type="text" value="${escapeHtml(event.title)}" data-field="title" data-index="${sourceIndex}" placeholder="Veranstaltung"></td>
-        <td><button class="delete-row" type="button" data-delete="${sourceIndex}" aria-label="Termin löschen">x</button></td>
-      `;
+      if (event === editingEvent) {
+        row.className = "row-editing";
+        row.innerHTML = `
+          <td><input type="date" value="${escapeHtml(event.date)}" data-edit-field="date"></td>
+          <td><input type="text" value="${escapeHtml(event.time)}" data-edit-field="time" placeholder="14:00"></td>
+          <td><input type="text" value="${escapeHtml(event.title)}" data-edit-field="title" placeholder="Veranstaltung"></td>
+          <td class="row-actions">
+            <button class="btn-save" type="button" data-save>Speichern</button>
+            <button class="btn-ghost" type="button" data-cancel>Abbrechen</button>
+          </td>
+        `;
+      } else {
+        row.innerHTML = `
+          <td>${escapeHtml(formatDate(event.date))}</td>
+          <td>${escapeHtml(normalizeTime(event.time))}</td>
+          <td>${escapeHtml(event.title)}</td>
+          <td class="row-actions">
+            <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
+            <button class="btn-delete" type="button" data-delete="${sourceIndex}">Löschen</button>
+          </td>
+        `;
+      }
       elements.eventRows.appendChild(row);
     });
     elements.statusText.textContent = `${list.length} Termine`;
@@ -136,14 +133,27 @@
       .replaceAll('"', "&quot;");
   }
 
+  function weekdayShort(dateIso) {
+    if (!dateIso) return "";
+    const date = new Date(`${dateIso}T12:00:00`);
+    return date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
+  }
+
+  function shortDate(dateIso) {
+    if (!dateIso) return "";
+    const [, month, day] = dateIso.split("-");
+    return `${day}.${month}.`;
+  }
+
   function eventTableRows(list) {
     if (!list.length) {
-      return `<tr><td colspan="2">Keine Termine im gewählten Zeitraum</td></tr>`;
+      return `<tr><td class="empty-row" colspan="3">Zurzeit keine Termine im gewählten Zeitraum</td></tr>`;
     }
     return list.map((event) => `
       <tr>
-        <td>${formatDate(event.date)}</td>
-        <td>${escapeHtml(normalizeTime(event.time))} ${escapeHtml(event.title)}</td>
+        <td class="col-day"><span class="wday">${escapeHtml(weekdayShort(event.date))}</span><span class="dnum">${escapeHtml(shortDate(event.date))}</span></td>
+        <td class="col-time">${event.time ? escapeHtml(normalizeTime(event.time)) + " Uhr" : ""}</td>
+        <td class="col-title">${escapeHtml(event.title)}</td>
       </tr>
     `).join("");
   }
@@ -153,16 +163,16 @@
       <article class="print-copy">
         <header class="print-head">
           <img class="print-logo" src="/static/img/daheimburger-logo.png" alt="Daheimburger Dorfcafé">
-          <div class="print-subtitle">Unsere Öffnungszeiten</div>
-          <div class="print-title">${escapeHtml(title)}</div>
+          <div class="print-headings">
+            <div class="print-eyebrow">Unsere Öffnungszeiten</div>
+            <div class="print-title">${escapeHtml(title)}</div>
+          </div>
+          <div class="print-qr">
+            <img src="/static/img/qr-reservierung.png" alt="QR-Code zur Reservierung unter daheimburger.de/reservierung">
+            <div class="print-qr-label">Reservierung</div>
+          </div>
         </header>
         <table class="print-table">
-          <thead>
-            <tr>
-              <th>Datum</th>
-              <th>Veranstaltung</th>
-            </tr>
-          </thead>
           <tbody>${eventTableRows(list)}</tbody>
         </table>
         <footer class="print-foot">Telefon: 07808 9438037</footer>
@@ -172,7 +182,7 @@
 
   function renderPreview() {
     const mode = elements.printMode.value;
-    const title = elements.printTitle.value.trim() || suggestedTitle() || "der nächsten Tage";
+    const title = autoTitle();
     const list = previewEvents();
     const copies = mode === "triple" ? 3 : 1;
     elements.preview.className = `preview ${mode}`;
@@ -191,10 +201,8 @@
 
   function setDefaultDates() {
     const today = todayIso();
-    elements.startDate.value = today;
     elements.printFrom.value = today;
     elements.printTo.value = addMonths(today, 2);
-    elements.printTitle.value = suggestedTitle();
   }
 
   function parseIcsDate(value) {
@@ -252,18 +260,31 @@
     const blocks = normalized.split("BEGIN:VEVENT").slice(1);
     const imported = [];
     blocks.forEach((block) => {
-      const summary = matchIcs(block, "SUMMARY") || "Termin";
+      const summary = decodeIcs(matchIcs(block, "SUMMARY") || "Termin");
       const dateLine = matchIcsLine(block, "DTSTART");
       const parsed = parseIcsDate(dateLine);
-      const event = {
-        date: parsed.date,
-        time: parsed.time,
-        title: decodeIcs(summary)
-      };
+      // Ganztägige Termine haben keine Uhrzeit im DTSTART – dann steht sie
+      // meist vorne im Titel ("14:00 Cafe", "14:00 - 18:00 geöffnet").
+      const split = parsed.time
+        ? { time: parsed.time, title: summary }
+        : splitTimeFromTitle(summary);
+      const event = { date: parsed.date, time: split.time, title: split.title };
       if (!event.date) return;
       imported.push(...expandRecurringEvent(event, block));
     });
     return imported;
+  }
+
+  function splitTimeFromTitle(text) {
+    const match = text.match(
+      /^\s*(\d{1,2}[:.]\d{2})\s*(?:(?:-|–|—|bis)\s*(\d{1,2}[:.]\d{2}))?\s*(.*)$/i
+    );
+    if (!match) return { time: "", title: text.trim() };
+    const rest = match[3].trim();
+    if (!rest) return { time: "", title: text.trim() };
+    const start = match[1].replace(".", ":");
+    const end = match[2] ? match[2].replace(".", ":") : "";
+    return { time: end ? `${start}–${end}` : start, title: rest };
   }
 
   function expandRecurringEvent(event, block) {
@@ -276,7 +297,7 @@
     const until = rule.UNTIL ? parseIcsDate(`DTSTART:${rule.UNTIL}`).date : "";
     const importUntil = earliestDate([
       until,
-      addYearsToIso(elements.printTo.value || elements.startDate.value || todayIso(), 3)
+      addYearsToIso(elements.printTo.value || elements.printFrom.value || todayIso(), 3)
     ]);
     const excludedDates = new Set(matchIcsLines(block, "EXDATE").flatMap(parseIcsDateList));
     const dates = [];
@@ -359,56 +380,90 @@
       .trim();
   }
 
-  function mergeEvents(imported) {
-    const before = events.length;
-    const existing = new Set(events.map((event) => `${event.date}|${event.time}|${event.title}`));
-    imported.forEach((event) => {
-      const key = `${event.date}|${event.time}|${event.title}`;
-      if (!existing.has(key)) {
-        events.push(event);
-        existing.add(key);
+  async function loadCalendar(showErrors) {
+    elements.reloadCalendar.disabled = true;
+    const previousLabel = elements.reloadCalendar.textContent;
+    elements.reloadCalendar.textContent = "Lädt …";
+    try {
+      const response = await fetch("/api/ics");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const imported = parseIcs(await response.text());
+      if (imported.length) {
+        events = imported;
+        renderAll();
+      } else if (showErrors) {
+        alert("Im Google-Kalender wurden keine Termine gefunden.");
       }
-    });
+    } catch (error) {
+      if (showErrors) {
+        alert("Der Google-Kalender konnte nicht geladen werden. Bitte die Internetverbindung prüfen.");
+      }
+    } finally {
+      elements.reloadCalendar.textContent = previousLabel;
+      elements.reloadCalendar.disabled = false;
+    }
+  }
+
+  function saveEditingRow(row) {
+    if (!row || !editingEvent) return;
+    editingEvent.date = row.querySelector("[data-edit-field='date']").value;
+    editingEvent.time = row.querySelector("[data-edit-field='time']").value;
+    editingEvent.title = row.querySelector("[data-edit-field='title']").value.trim();
+    editingEvent = null;
     renderAll();
-    return events.length - before;
   }
 
-  function importCalendarText(text) {
-    const imported = parseIcs(text);
-    const added = mergeEvents(imported);
-    if (!imported.length) {
-      alert("In dieser Datei wurden keine Kalendertermine gefunden. Bitte prüfen, ob wirklich eine .ics-Datei und keine Webseite gespeichert wurde.");
-      return;
-    }
-    if (!added) {
-      alert("Die Termine waren bereits in der Liste vorhanden oder liegen außerhalb des sichtbaren Startdatums.");
-    }
+  function startEditing(event) {
+    editingEvent = event || null;
+    renderEditor();
+    const first = elements.eventRows.querySelector(".row-editing input");
+    if (first) first.focus();
   }
-
-  elements.eventRows.addEventListener("input", (event) => {
-    const target = event.target;
-    if (!target.matches("input[data-field]")) return;
-    const item = events[Number(target.dataset.index)];
-    if (!item) return;
-    item[target.dataset.field] = target.value;
-    renderPreview();
-    saveEvents();
-  });
 
   elements.eventRows.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-delete]");
-    if (!button) return;
-    events.splice(Number(button.dataset.delete), 1);
-    renderAll();
+    const editBtn = event.target.closest("[data-edit]");
+    if (editBtn) {
+      startEditing(events[Number(editBtn.dataset.edit)]);
+      return;
+    }
+    if (event.target.closest("[data-cancel]")) {
+      editingEvent = null;
+      renderEditor();
+      return;
+    }
+    if (event.target.closest("[data-save]")) {
+      saveEditingRow(event.target.closest("tr"));
+      return;
+    }
+    const deleteBtn = event.target.closest("[data-delete]");
+    if (deleteBtn) {
+      const item = events[Number(deleteBtn.dataset.delete)];
+      if (editingEvent === item) editingEvent = null;
+      events.splice(Number(deleteBtn.dataset.delete), 1);
+      renderAll();
+    }
+  });
+
+  elements.eventRows.addEventListener("keydown", (event) => {
+    if (!event.target.matches("[data-edit-field]")) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveEditingRow(event.target.closest("tr"));
+    } else if (event.key === "Escape") {
+      editingEvent = null;
+      renderEditor();
+    }
   });
 
   elements.addRow.addEventListener("click", () => {
-    events.push({ date: elements.startDate.value || todayIso(), time: "14:00", title: "Cafe" });
-    renderAll();
+    const newEvent = { date: elements.printFrom.value || todayIso(), time: "14:00", title: "Cafe" };
+    events.push(newEvent);
+    saveEvents();
+    startEditing(newEvent);
   });
 
-  elements.loadSample.addEventListener("click", () => {
-    mergeEvents(sampleEvents);
+  elements.reloadCalendar.addEventListener("click", () => {
+    loadCalendar(true);
   });
 
   elements.clearRows.addEventListener("click", () => {
@@ -418,36 +473,13 @@
     }
   });
 
-  elements.icsFile.addEventListener("change", async () => {
-    const file = elements.icsFile.files[0];
-    if (!file) return;
-    importCalendarText(await file.text());
-    elements.icsFile.value = "";
-  });
-
-  elements.loadUrl.addEventListener("click", async () => {
-    const url = elements.icsUrl.value.trim();
-    if (!url) return;
-    try {
-      let response = await fetch(`/api/ics?url=${encodeURIComponent(url)}`);
-      if (!response.ok) response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      importCalendarText(await response.text());
-    } catch (error) {
-      alert("Die Kalenderadresse konnte nicht geladen werden. Falls Google die Anfrage blockiert, bitte die ICS-Datei herunterladen und über 'ICS-Datei' importieren.");
-    }
-  });
-
-  ["startDate", "printFrom", "printTo"].forEach((key) => {
+  ["printFrom", "printTo"].forEach((key) => {
     elements[key].addEventListener("change", () => {
-      if (key !== "startDate") elements.printTitle.value = suggestedTitle();
       renderAll();
     });
   });
 
-  elements.printTitle.addEventListener("input", renderPreview);
   elements.printMode.addEventListener("change", renderPreview);
-  elements.refreshPreview.addEventListener("click", renderPreview);
 
   elements.printButton.addEventListener("click", () => {
     const mode = elements.printMode.value;
@@ -460,6 +492,6 @@
   });
 
   setDefaultDates();
-  if (!events.length) events = sampleEvents.slice();
   renderAll();
+  loadCalendar(false);
 })();

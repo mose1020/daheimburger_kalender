@@ -9,45 +9,33 @@
 <body>
   <main class="app">
     <section class="toolbar" aria-label="Kalender und Drucksteuerung">
+      <div class="control-groups">
+        <div class="control-group" role="group" aria-label="Zeitraum">
+          <div class="group-title">Zeitraum</div>
+          <div class="control-grid">
+            <label>
+              Druck von
+              <input id="printFrom" type="date">
+            </label>
+            <label>
+              Druck bis
+              <input id="printTo" type="date">
+            </label>
+          </div>
+        </div>
+
+        <div class="control-group" role="group" aria-label="Kalender und Liste">
+          <div class="group-title">Kalender &amp; Liste</div>
+          <div class="actions">
+            <button id="reloadCalendar" type="button">Termine aktualisieren</button>
+            <button id="addRow" type="button">Termin hinzufügen</button>
+            <button id="clearRows" type="button">Liste leeren</button>
+          </div>
+        </div>
+      </div>
+
       <div class="brand">
         <img src="{{ url_for('static', filename='img/daheimburger-logo.png') }}" alt="Daheimburger Dorfcafé">
-      </div>
-
-      <div class="control-grid">
-        <label>
-          Termine ab
-          <input id="startDate" type="date">
-        </label>
-        <label>
-          Druck von
-          <input id="printFrom" type="date">
-        </label>
-        <label>
-          Druck bis
-          <input id="printTo" type="date">
-        </label>
-        <label>
-          Überschrift
-          <input id="printTitle" type="text" placeholder="September / Oktober">
-        </label>
-      </div>
-
-      <div class="import-row">
-        <label class="file-button">
-          ICS-Datei
-          <input id="icsFile" type="file" accept=".ics,text/calendar">
-        </label>
-        <label class="ics-url">
-          Kalenderadresse
-          <input id="icsUrl" type="url" value="https://calendar.google.com/calendar/ical/info%40daheimburger.de/public/basic.ics" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics">
-        </label>
-        <button id="loadUrl" type="button">Laden</button>
-      </div>
-
-      <div class="actions">
-        <button id="addRow" type="button">Termin hinzufügen</button>
-        <button id="loadSample" type="button">Beispieldaten</button>
-        <button id="clearRows" type="button">Liste leeren</button>
       </div>
     </section>
 
@@ -83,7 +71,6 @@
               <option value="poster">Aushang A4 hoch</option>
             </select>
           </label>
-          <button id="refreshPreview" type="button">Vorschau aktualisieren</button>
           <button id="printButton" type="button">Drucken</button>
         </div>
       </div>

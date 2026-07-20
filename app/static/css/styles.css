@@ -6,6 +6,7 @@
   --muted: #5a6260;
   --line: #c9cbc6;
   --stripe: #d7d7d5;
+  --rule: #e5e0d7;
   --accent: #7b2d26;
   --accent-2: #2c6f67;
   --shadow: 0 18px 50px rgba(16, 32, 33, 0.12);
@@ -63,15 +64,23 @@ button.secondary {
   padding: 18px;
 }
 
-.brand {
+.toolbar {
   display: flex;
-  align-items: center;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 28px;
+}
+
+.brand {
+  flex: 0 0 auto;
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
 }
 
 .brand img {
   display: block;
-  width: 210px;
+  width: 170px;
   height: auto;
 }
 
@@ -86,9 +95,39 @@ button.secondary {
   align-items: end;
 }
 
+.control-groups {
+  flex: 1 1 420px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 30px;
+  align-items: flex-start;
+}
+
+.control-group {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.group-title {
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .control-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+/* Buttons auf Höhe der Datumsfelder starten: padding statt margin,
+   damit der Versatz nicht mit dem margin-bottom des Gruppentitels kollabiert. */
+.control-group .actions {
+  padding-top: 21px;
 }
 
 label {
@@ -109,10 +148,6 @@ select {
   padding: 0.48rem 0.62rem;
 }
 
-.import-row,
-.actions {
-  margin-top: 14px;
-}
 
 .file-button input {
   max-width: 230px;
@@ -142,13 +177,13 @@ h2 {
   overflow-x: auto;
 }
 
-table {
+.editor table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
-th {
+.editor th {
   background: #bfc0bd;
   color: var(--ink);
   text-align: left;
@@ -156,42 +191,108 @@ th {
   padding: 0.62rem;
 }
 
-td {
+.editor td {
   border-bottom: 1px solid var(--line);
-  padding: 0.35rem;
+  padding: 0.55rem 0.6rem;
+  vertical-align: middle;
 }
 
-tbody tr:nth-child(odd) {
+.editor tbody tr:nth-child(odd) {
   background: #eeeeec;
 }
 
-td input {
+.editor td input {
   width: 100%;
-  border-color: transparent;
-  background: transparent;
-  min-height: 34px;
-  padding: 0.25rem;
-}
-
-td input:focus {
-  border-color: var(--accent-2);
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
   background: #fff;
+  padding: 0.35rem 0.5rem;
 }
 
-td:last-child,
-th:last-child {
-  width: 70px;
+.editor td input:focus {
+  outline: none;
+  border-color: var(--accent-2);
+}
+
+/* Datumsfeld ohne Kalender-Symbol (Datum wird per Tastatur angepasst). */
+.editor td input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.editor td:first-child,
+.editor th:first-child {
+  width: 116px;
+}
+
+.editor td:nth-child(2),
+.editor th:nth-child(2) {
+  width: 90px;
+}
+
+.editor td:last-child,
+.editor th:last-child {
+  width: 216px;
   text-align: right;
 }
 
-.delete-row {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
+.row-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.row-actions button {
+  padding: 0.42rem 0.78rem;
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+
+.btn-edit {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+}
+
+.btn-edit:hover {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.btn-delete {
+  background: #fff;
   color: var(--accent);
-  font-weight: 700;
+  border: 1px solid var(--accent);
+}
+
+.btn-delete:hover {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn-save {
+  background: var(--accent-2);
+  color: #fff;
+  border: 1px solid var(--accent-2);
+}
+
+.btn-save:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
 }
 
 .preview {
@@ -204,7 +305,7 @@ th:last-child {
 
 .print-sheet {
   background: #fff;
-  color: #00181a;
+  color: #111;
   margin: 0 auto;
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.18);
 }
@@ -228,7 +329,7 @@ th:last-child {
 
 .print-copy {
   min-width: 0;
-  border-left: 1px solid #dddddd;
+  border-left: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
 }
@@ -238,82 +339,160 @@ th:last-child {
 }
 
 .print-head {
-  min-height: 145px;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 9px;
-  border-bottom: 1px solid #dddddd;
-  padding: 10px 12px;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid #111;
+  padding: 12px 12px 11px;
   text-align: center;
 }
 
 .print-logo {
   display: block;
-  width: 155px;
+  width: 92px;
   height: auto;
 }
 
-.print-subtitle {
+.print-headings {
+  min-width: 0;
+}
+
+.print-qr {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.print-qr img {
+  display: block;
+  width: 60px;
+  height: 60px;
+}
+
+.print-qr-label {
+  font-size: 0.6rem;
   font-weight: 700;
-  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.print-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #111;
 }
 
 .print-title {
+  font-family: Georgia, "Times New Roman", serif;
   font-weight: 700;
-  font-size: 1.45rem;
-}
-
-.preview.poster .print-title {
-  font-size: 2.1rem;
+  font-size: 1.4rem;
+  line-height: 1.06;
+  color: #111;
 }
 
 .print-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 1rem;
-}
-
-.preview.poster .print-table {
-  font-size: 1.24rem;
-}
-
-.print-table thead th {
-  height: 54px;
-  vertical-align: bottom;
-  background: #b8b8b8;
-  padding: 0 8px 7px;
-  font-size: 0.82rem;
-}
-
-.print-table th:first-child,
-.print-table td:first-child {
-  width: 26%;
-  text-align: right;
-  font-weight: 700;
+  font-size: 0.98rem;
 }
 
 .print-table td {
-  padding: 6px 8px;
+  padding: 7px 10px;
   border: 0;
+  vertical-align: baseline;
 }
 
-.print-table tbody tr:nth-child(odd) {
-  background: #d8d8d8;
+/* Abwechselnd graue und weiße Zeilen (druckt dank print-color-adjust mit).
+   Hintergrund auf die Zellen (td), da tr-Hintergründe im Druck unzuverlässig sind. */
+.print-table tbody tr:nth-child(odd) td {
+  background: #d9d9d9;
+}
+
+.col-day {
+  width: 26%;
+  white-space: nowrap;
+}
+
+.col-day .wday {
+  display: inline-block;
+  min-width: 2.2em;
+  color: #111;
+  font-weight: 700;
+}
+
+.col-day .dnum {
+  font-weight: 700;
+}
+
+.col-time {
+  width: 24%;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-title {
+  width: 50%;
+  text-align: left;
+}
+
+.empty-row {
+  color: #111;
+  font-style: italic;
 }
 
 .print-foot {
   margin-top: auto;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  padding: 6px;
+  color: #111;
+  padding: 10px 8px 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.preview.poster .print-copy {
+  padding: 0 14mm;
+}
+
+.preview.poster .print-logo {
+  width: 150px;
+}
+
+.preview.poster .print-head {
+  padding: 22px 4px 18px;
+  gap: 16px;
+}
+
+.preview.poster .print-qr img {
+  width: 108px;
+  height: 108px;
+}
+
+.preview.poster .print-qr-label {
+  font-size: 0.78rem;
+}
+
+.preview.poster .print-foot {
+  padding: 12px 0 16px;
+}
+
+.preview.poster .print-title {
+  font-size: 2.2rem;
+}
+
+.preview.poster .print-table {
+  font-size: 1.18rem;
 }
 
 .preview.parish .print-copy {
-  max-width: 380px;
-  border-right: 1px solid #dddddd;
+  max-width: 420px;
+  border-right: 1px solid var(--rule);
 }
 
 .preview.parish .print-sheet {
@@ -396,10 +575,29 @@ th:last-child {
   }
 
   .print-sheet {
-    width: 100% !important;
-    min-height: 0;
+    /* Hintergrundfarben (Kopf, Zebra-Streifen) auch wirklich mitdrucken;
+       print-color-adjust wird an alle Kind-Elemente vererbt. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     box-shadow: none;
     margin: 0;
+    /* Blatt exakt eine A4-Seite hoch halten und Überlauf auf Seite 2 kappen. */
+    overflow: hidden;
+    break-inside: avoid;
     page-break-after: avoid;
+  }
+
+  .preview.triple .print-sheet,
+  .preview.parish .print-sheet {
+    width: 297mm;
+    height: 210mm;
+    aspect-ratio: auto;
+  }
+
+  .preview.poster .print-sheet {
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 }
