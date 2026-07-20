@@ -77,4 +77,5 @@ Beteiligte Dateien: `launcher.py` (Starter mit Steuerfenster) und
 Beim Öffnen der Seite ruft der Browser den Endpunkt `/api/ics` auf. Der Server
 holt damit die ICS-Datei aus dem in der `.env` hinterlegten Google-Kalender und
 reicht sie durch (der direkte Abruf aus dem Browser scheitert an CORS). Über den
-Button „Kalender aktualisieren" lassen sich die Termine jederzeit neu laden.
+Button „Kalender synchronisieren" lassen sich die Termine jederzeit neu laden;
+manuell hinzugefügte, angepasste und gelöschte Termine bleiben dabei erhalten.

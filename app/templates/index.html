@@ -28,7 +28,7 @@
         <div class="control-group" role="group" aria-label="Kalender und Liste">
           <div class="group-title">Kalender &amp; Liste</div>
           <div class="actions">
-            <button id="reloadCalendar" type="button">Termine aktualisieren</button>
+            <button id="reloadCalendar" type="button" title="Termine aus dem Google-Kalender laden und mit der Liste abgleichen">Kalender synchronisieren</button>
             <button id="addRow" type="button">Termin hinzufügen</button>
             <button id="clearRows" type="button">Liste leeren</button>
             {% if desktop %}
@@ -63,8 +63,19 @@
       </div>
       <p id="manualHint" class="manual-hint" hidden>
         <span class="manual-badge">manuell</span>
-        = selbst hinzugefügter Termin, steht nicht im Google-Kalender.
-        Er bleibt beim Aktualisieren erhalten und wird beim Drucken nicht farbig hervorgehoben.
+        <span>= selbst hinzugefügter Termin, steht nicht im Google-Kalender.
+        Er bleibt beim Synchronisieren erhalten und wird beim Drucken nicht farbig hervorgehoben.</span>
+      </p>
+      <p id="editedHint" class="manual-hint" hidden>
+        <span class="edited-badge">geändert</span>
+        <span>= hier angepasster Termin, der im Google-Kalender noch anders steht.
+        Er bleibt beim Synchronisieren erhalten; „Wiederherstellen" setzt ihn auf den Ursprungstermin zurück.
+        Beim Drucken wird er nicht farbig hervorgehoben.</span>
+      </p>
+      <p id="deletedHint" class="manual-hint" hidden>
+        <span class="deleted-badge">gelöscht</span>
+        <span>= hier gelöschter Termin, der noch im Google-Kalender steht und deshalb durchgestrichen angezeigt wird.
+        In Vorschau und Druck taucht er nicht auf; „Wieder anzeigen" nimmt ihn wieder auf.</span>
       </p>
     </section>
 
@@ -87,6 +98,15 @@
     </section>
 
   </main>
+
+  <dialog id="appDialog" class="app-dialog">
+    <div class="dialog-title"></div>
+    <div class="dialog-message"></div>
+    <div class="dialog-actions">
+      <button class="btn-ghost" type="button" data-dialog-cancel>Abbrechen</button>
+      <button type="button" data-dialog-confirm>OK</button>
+    </div>
+  </dialog>
 
   <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/flatpickr-de.js') }}"></script>

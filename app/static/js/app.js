@@ -9,6 +9,9 @@
     eventRows: document.getElementById("eventRows"),
     statusText: document.getElementById("statusText"),
     manualHint: document.getElementById("manualHint"),
+    editedHint: document.getElementById("editedHint"),
+    deletedHint: document.getElementById("deletedHint"),
+    dialog: document.getElementById("appDialog"),
     printMode: document.getElementById("printMode"),
     printButton: document.getElementById("printButton"),
     preview: document.getElementById("preview")
@@ -89,7 +92,9 @@
   }
 
   function previewEvents() {
-    return filteredEvents();
+    // Gelöschte Termine bleiben in der Terminliste sichtbar, tauchen in
+    // Vorschau und Druck aber nicht auf.
+    return filteredEvents().filter((event) => !event.deleted);
   }
 
   function renderEditor() {
@@ -99,7 +104,9 @@
     list.forEach((event) => {
       const sourceIndex = events.indexOf(event);
       const row = document.createElement("tr");
-      if (event.manual) row.className = "row-manual";
+      if (event.deleted) row.className = "row-deleted";
+      else if (event.manual) row.className = "row-manual";
+      else if (event.original) row.className = "row-edited";
       if (event === editingEvent) {
         row.className = "row-editing";
         row.innerHTML = `
@@ -112,26 +119,44 @@
           </td>
         `;
       } else {
-        const manualBadge = event.manual
-          ? ' <span class="manual-badge" title="Manuell hinzugefügt – steht nicht im Google-Kalender">manuell</span>'
-          : "";
+        let badge = "";
+        let actionButtons = `
+            <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
+            <button class="btn-delete" type="button" data-delete="${sourceIndex}">Löschen</button>`;
+        if (event.deleted) {
+          badge = ' <span class="deleted-badge" title="Steht noch im Google-Kalender, wird in Vorschau und Druck aber nicht aufgeführt">gelöscht</span>';
+          actionButtons = `
+            <button class="btn-restore" type="button" data-undelete="${sourceIndex}" title="Termin wieder in Vorschau und Druck aufnehmen">Wieder anzeigen</button>`;
+        } else if (event.manual) {
+          badge = ' <span class="manual-badge" title="Manuell hinzugefügt – steht nicht im Google-Kalender">manuell</span>';
+        } else if (event.original) {
+          badge = ' <span class="edited-badge" title="Hier angepasst – steht im Google-Kalender noch anders">geändert</span>';
+          actionButtons = `
+            <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
+            <button class="btn-restore" type="button" data-restore="${sourceIndex}" title="Ursprungstermin aus dem Google-Kalender wiederherstellen">Wiederherstellen</button>
+            <button class="btn-delete" type="button" data-delete="${sourceIndex}">Löschen</button>`;
+        }
         row.innerHTML = `
           <td>${escapeHtml(weekdayShort(event.date))} ${escapeHtml(formatDate(event.date))}</td>
           <td>${event.time ? escapeHtml(normalizeTime(event.time)) + " Uhr" : ""}</td>
-          <td>${escapeHtml(event.title)}${manualBadge}</td>
-          <td class="row-actions">
-            <button class="btn-edit" type="button" data-edit="${sourceIndex}">Bearbeiten</button>
-            <button class="btn-delete" type="button" data-delete="${sourceIndex}">Löschen</button>
+          <td>${escapeHtml(event.title)}${badge}</td>
+          <td class="row-actions">${actionButtons}
           </td>
         `;
       }
       elements.eventRows.appendChild(row);
     });
     const manualCount = list.filter((event) => event.manual).length;
-    elements.statusText.textContent = manualCount
-      ? `${list.length} Termine · ${manualCount} manuell`
-      : `${list.length} Termine`;
+    const editedCount = list.filter((event) => event.original).length;
+    const deletedCount = list.filter((event) => event.deleted).length;
+    const parts = [`${list.length} Termine`];
+    if (manualCount) parts.push(`${manualCount} manuell`);
+    if (editedCount) parts.push(`${editedCount} geändert`);
+    if (deletedCount) parts.push(`${deletedCount} gelöscht`);
+    elements.statusText.textContent = parts.join(" · ");
     elements.manualHint.hidden = manualCount === 0;
+    elements.editedHint.hidden = editedCount === 0;
+    elements.deletedHint.hidden = deletedCount === 0;
   }
 
   function escapeHtml(value) {
@@ -393,16 +418,33 @@
     return `${event.date}|${(event.title || "").trim().toLowerCase()}`;
   }
 
+  function exactEventKey(event) {
+    return `${event.date}|${event.time || ""}|${(event.title || "").trim()}`;
+  }
+
   async function loadCalendar(showErrors) {
     elements.reloadCalendar.disabled = true;
     const previousLabel = elements.reloadCalendar.textContent;
-    elements.reloadCalendar.textContent = "Lädt …";
+    elements.reloadCalendar.textContent = "Synchronisiert …";
     try {
       const response = await fetch("/api/ics");
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const imported = parseIcs(await response.text());
       if (imported.length) {
-        // Manuell hinzugefügte Termine überleben das Aktualisieren.
+        // Hier bearbeitete oder gelöschte Kalender-Termine überleben das
+        // Synchronisieren: Steht der Ursprungstermin unverändert im
+        // Kalender, ersetzt die lokale Fassung den frischen Import. Wurde
+        // er im Kalender geändert oder gelöscht, gilt wieder der Kalender.
+        const byExactKey = new Map(imported.map((event, index) => [exactEventKey(event), index]));
+        events.forEach((event) => {
+          let key = null;
+          if (event.original) key = exactEventKey(event.original);
+          else if (event.deleted && !event.manual) key = exactEventKey(event);
+          if (!key) return;
+          const index = byExactKey.get(key);
+          if (index !== undefined) imported[index] = event;
+        });
+        // Manuell hinzugefügte Termine überleben das Synchronisieren.
         // Taucht ein Termin inzwischen im Google-Kalender auf (gleicher
         // Tag und Titel), gilt die Kalender-Version und die manuelle
         // Kopie entfällt.
@@ -413,11 +455,14 @@
         events = [...imported, ...manualEvents];
         renderAll();
       } else if (showErrors) {
-        alert("Im Google-Kalender wurden keine Termine gefunden.");
+        showAlert("Kalender synchronisieren", "Im Google-Kalender wurden keine Termine gefunden.");
       }
     } catch (error) {
       if (showErrors) {
-        alert("Der Google-Kalender konnte nicht geladen werden. Bitte die Internetverbindung prüfen.");
+        showAlert(
+          "Kalender synchronisieren",
+          "Der Google-Kalender konnte nicht geladen werden. Bitte die Internetverbindung prüfen."
+        );
       }
     } finally {
       elements.reloadCalendar.textContent = previousLabel;
@@ -427,10 +472,53 @@
 
   function saveEditingRow(row) {
     if (!row || !editingEvent) return;
-    editingEvent.date = row.querySelector("[data-edit-field='date']").value;
-    editingEvent.time = row.querySelector("[data-edit-field='time']").value;
-    editingEvent.title = row.querySelector("[data-edit-field='title']").value.trim();
+    const date = row.querySelector("[data-edit-field='date']").value;
+    const time = row.querySelector("[data-edit-field='time']").value;
+    const title = row.querySelector("[data-edit-field='title']").value.trim();
+    const changed =
+      date !== editingEvent.date || time !== editingEvent.time || title !== editingEvent.title;
+    // Kalender-Termine merken sich beim ersten Anpassen ihren Ursprung,
+    // damit "Wiederherstellen" möglich ist und die Änderung das
+    // Aktualisieren übersteht.
+    if (changed && !editingEvent.manual && !editingEvent.original) {
+      editingEvent.original = {
+        date: editingEvent.date,
+        time: editingEvent.time,
+        title: editingEvent.title
+      };
+    }
+    editingEvent.date = date;
+    editingEvent.time = time;
+    editingEvent.title = title;
+    // Wieder exakt wie im Kalender? Dann ist es kein geänderter Termin mehr.
+    if (
+      editingEvent.original &&
+      date === editingEvent.original.date &&
+      time === editingEvent.original.time &&
+      title === editingEvent.original.title
+    ) {
+      delete editingEvent.original;
+    }
     editingEvent = null;
+    renderAll();
+  }
+
+  async function restoreOriginal(item) {
+    if (!item || !item.original) return;
+    const when = `${formatDate(item.original.date)}${
+      item.original.time ? `, ${normalizeTime(item.original.time)} Uhr` : ""
+    }`;
+    const ok = await showConfirm(
+      "Ursprungstermin wiederherstellen",
+      `Der Termin wird auf den Stand aus dem Google-Kalender zurückgesetzt: ${when} – ${item.original.title}.`,
+      "Wiederherstellen"
+    );
+    if (!ok) return;
+    item.date = item.original.date;
+    item.time = item.original.time;
+    item.title = item.original.title;
+    delete item.original;
+    if (editingEvent === item) editingEvent = null;
     renderAll();
   }
 
@@ -441,10 +529,56 @@
     if (first) first.focus();
   }
 
+  // Eigenes Nachfrage-Fenster statt der Browser-Dialoge alert()/confirm().
+  function showDialog({ title, message, confirmLabel, cancelLabel, danger }) {
+    const dialog = elements.dialog;
+    dialog.querySelector(".dialog-title").textContent = title;
+    dialog.querySelector(".dialog-message").textContent = message;
+    const confirmButton = dialog.querySelector("[data-dialog-confirm]");
+    const cancelButton = dialog.querySelector("[data-dialog-cancel]");
+    confirmButton.textContent = confirmLabel;
+    confirmButton.classList.toggle("danger", Boolean(danger));
+    cancelButton.hidden = !cancelLabel;
+    if (cancelLabel) cancelButton.textContent = cancelLabel;
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        dialog.close();
+        resolve(result);
+      };
+      confirmButton.onclick = () => finish(true);
+      cancelButton.onclick = () => finish(false);
+      dialog.onclose = () => finish(false); // deckt auch die Esc-Taste ab
+      dialog.showModal();
+      confirmButton.focus();
+    });
+  }
+
+  function showAlert(title, message) {
+    return showDialog({ title, message, confirmLabel: "OK" });
+  }
+
+  function showConfirm(title, message, confirmLabel, danger) {
+    return showDialog({ title, message, confirmLabel, cancelLabel: "Abbrechen", danger });
+  }
+
   elements.eventRows.addEventListener("click", (event) => {
     const editBtn = event.target.closest("[data-edit]");
     if (editBtn) {
       startEditing(events[Number(editBtn.dataset.edit)]);
+      return;
+    }
+    const restoreBtn = event.target.closest("[data-restore]");
+    if (restoreBtn) {
+      restoreOriginal(events[Number(restoreBtn.dataset.restore)]);
+      return;
+    }
+    const undeleteBtn = event.target.closest("[data-undelete]");
+    if (undeleteBtn) {
+      delete events[Number(undeleteBtn.dataset.undelete)].deleted;
+      renderAll();
       return;
     }
     if (event.target.closest("[data-cancel]")) {
@@ -458,9 +592,24 @@
     }
     const deleteBtn = event.target.closest("[data-delete]");
     if (deleteBtn) {
-      const item = events[Number(deleteBtn.dataset.delete)];
+      const index = Number(deleteBtn.dataset.delete);
+      const item = events[index];
       if (editingEvent === item) editingEvent = null;
-      events.splice(Number(deleteBtn.dataset.delete), 1);
+      if (item.manual) {
+        // Manuelle Termine stehen nirgendwo sonst – wirklich entfernen.
+        events.splice(index, 1);
+      } else {
+        // Kalender-Termine nur ausblenden: durchgestrichen anzeigen und in
+        // Vorschau/Druck weglassen – sonst kämen sie beim Synchronisieren
+        // ohnehin wieder. Vorherige Anpassungen werden dabei verworfen.
+        if (item.original) {
+          item.date = item.original.date;
+          item.time = item.original.time;
+          item.title = item.original.title;
+          delete item.original;
+        }
+        item.deleted = true;
+      }
       renderAll();
     }
   });
@@ -487,11 +636,16 @@
     loadCalendar(true);
   });
 
-  elements.clearRows.addEventListener("click", () => {
-    if (confirm("Terminliste wirklich leeren?")) {
-      events = [];
-      renderAll();
-    }
+  elements.clearRows.addEventListener("click", async () => {
+    const ok = await showConfirm(
+      "Liste leeren",
+      "Terminliste wirklich leeren? Manuelle Termine und Anpassungen gehen verloren; die Kalender-Termine kommen beim nächsten Synchronisieren wieder.",
+      "Liste leeren",
+      true
+    );
+    if (!ok) return;
+    events = [];
+    renderAll();
   });
 
   ["printFrom", "printTo"].forEach((key) => {
@@ -525,7 +679,13 @@
 
   if (stopButton) {
     stopButton.addEventListener("click", async () => {
-      if (!confirm("App wirklich beenden? Dieses Browser-Fenster schließt sich danach von selbst.")) return;
+      const ok = await showConfirm(
+        "App beenden",
+        "App wirklich beenden? Dieses Browser-Fenster schließt sich danach von selbst.",
+        "App beenden",
+        true
+      );
+      if (!ok) return;
       try {
         await fetch("/api/shutdown", { method: "POST" });
       } catch (error) {

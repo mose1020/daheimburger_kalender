@@ -247,13 +247,53 @@ h2 {
   background: #fdf3d8;
 }
 
+/* Hier bearbeitete Kalender-Termine (weichen vom Google-Kalender ab). */
+.editor tbody tr.row-edited,
+.editor tbody tr.row-edited:nth-child(odd) {
+  background: #e2efec;
+}
+
+/* Hier gelöschte Kalender-Termine: bleiben durchgestrichen sichtbar,
+   fehlen aber in Vorschau und Druck. */
+.editor tbody tr.row-deleted,
+.editor tbody tr.row-deleted:nth-child(odd) {
+  background: #f9e4e1;
+}
+
+/* Nur die Termindaten durchstreichen, nicht Badge und Buttons
+   (das Badge ist inline-block, dorthin vererbt sich die Linie nicht). */
+.editor tr.row-deleted td:nth-child(-n + 3) {
+  color: var(--accent);
+  text-decoration: line-through;
+}
+
+/* Badge links, Text rechts: Folgezeilen brechen am Textanfang um und
+   rutschen nicht bis unter das Badge nach vorne. */
 .manual-hint {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 12px 2px 0;
   color: var(--muted);
   font-size: 0.85rem;
+  line-height: 1.45;
 }
 
-.manual-badge {
+/* display: flex würde das hidden-Attribut aushebeln – hier absichern. */
+.manual-hint[hidden] {
+  display: none;
+}
+
+.manual-hint .manual-badge,
+.manual-hint .edited-badge,
+.manual-hint .deleted-badge {
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.manual-badge,
+.edited-badge,
+.deleted-badge {
   display: inline-block;
   margin-left: 8px;
   padding: 0.08rem 0.5rem;
@@ -266,6 +306,16 @@ h2 {
   text-transform: uppercase;
   vertical-align: 1px;
   white-space: nowrap;
+}
+
+.edited-badge {
+  background: #8fcac0;
+  color: #12403a;
+}
+
+.deleted-badge {
+  background: #efa9a1;
+  color: #5c1a12;
 }
 
 .editor td input {
@@ -299,7 +349,7 @@ h2 {
 
 .editor td:last-child,
 .editor th:last-child {
-  width: 216px;
+  width: 348px;
   text-align: right;
 }
 
@@ -337,6 +387,18 @@ h2 {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
+}
+
+.btn-restore {
+  background: #fff;
+  color: var(--accent-2);
+  border: 1px solid var(--accent-2);
+}
+
+.btn-restore:hover {
+  background: var(--accent-2);
+  color: #fff;
+  border-color: var(--accent-2);
 }
 
 .btn-save {
@@ -672,6 +734,49 @@ h2 {
     min-height: 0;
     aspect-ratio: auto;
   }
+}
+
+/* Eigenes Nachfrage-Fenster statt der Browser-Dialoge */
+.app-dialog {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  background: var(--paper);
+  color: var(--ink);
+  width: min(460px, calc(100vw - 48px));
+  padding: 22px 24px;
+}
+
+.app-dialog::backdrop {
+  background: rgba(16, 32, 33, 0.45);
+}
+
+.dialog-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+.dialog-message {
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dialog-actions button.danger {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.dialog-actions button.danger:hover {
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 /* Desktop-App: Button zum Beenden */
