@@ -432,6 +432,19 @@ h2 {
   overflow-x: auto;
 }
 
+/* Hinweis über der Vorschau, wenn wegen Platzmangel etwas weggelassen
+   wurde. Wird nicht mitgedruckt. */
+.print-hint {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #e0b25c;
+  border-radius: 8px;
+  background: #fdf3dd;
+  color: #6b4a12;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
 .print-sheet {
   background: #fff;
   color: #111;
@@ -558,6 +571,12 @@ h2 {
   font-style: italic;
 }
 
+/* Schlusszeile, wenn nicht alle Termine aufs Blatt passen */
+.more-row {
+  color: #111;
+  font-style: italic;
+}
+
 /* Reservierungsblock direkt unter der Tabelle (kein margin-top: auto,
    sonst rutscht er an den unteren Blattrand). */
 .print-reserve {
@@ -668,6 +687,66 @@ h2 {
   justify-items: start;
 }
 
+/* Reservier-Kärtchen: A4 hoch, zweispaltiges Raster aus lauter
+   "Fürs Frühstück reservieren"-Blöcken. Die Breite von 794px entspricht
+   210mm bei 96dpi, damit Vorschau und Druck gleich umbrechen. */
+.preview.reserve .print-sheet {
+  width: min(794px, 100%);
+  aspect-ratio: 210 / 297;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: min-content;
+  align-content: start;
+}
+
+/* Gestrichelte Linien zwischen den Kärtchen als Schnittkanten */
+.reserve-card {
+  padding: 8px 10px 14px;
+  border-bottom: 1px dashed #9a9a9a;
+}
+
+.reserve-card:nth-child(odd) {
+  border-right: 1px dashed #9a9a9a;
+}
+
+/* Die kleine Trennlinie über "Reservieren" braucht es im Kärtchen nicht. */
+.reserve-card .print-reserve::before {
+  display: none;
+}
+
+/* Mess-Container: steht unsichtbar neben der Seite, aber in exakten
+   Druckmaßen (CSS-mm sind am Bildschirm pixelgenau definiert). Was hier
+   überläuft, würde auch auf dem Papier abgeschnitten. */
+.preview.measure {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.preview.measure .print-sheet {
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.preview.measure.triple .print-sheet,
+.preview.measure.parish .print-sheet {
+  width: 297mm;
+  height: 210mm;
+  aspect-ratio: auto;
+}
+
+.preview.measure.poster .print-sheet,
+.preview.measure.reserve .print-sheet {
+  width: 210mm;
+  height: 297mm;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
 .empty-preview {
   min-height: 180px;
   display: grid;
@@ -724,6 +803,7 @@ h2 {
 
   .toolbar,
   .editor,
+  .print-hint,
   .preview-panel > .section-heading {
     display: none !important;
   }
@@ -768,7 +848,8 @@ h2 {
     aspect-ratio: auto;
   }
 
-  .preview.poster .print-sheet {
+  .preview.poster .print-sheet,
+  .preview.reserve .print-sheet {
     width: 210mm;
     height: 297mm;
     min-height: 0;

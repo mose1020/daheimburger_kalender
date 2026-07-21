@@ -15,6 +15,7 @@
     dialog: document.getElementById("appDialog"),
     printMode: document.getElementById("printMode"),
     printButton: document.getElementById("printButton"),
+    printHint: document.getElementById("printHint"),
     preview: document.getElementById("preview")
   };
 
@@ -26,9 +27,9 @@
     return new Date().toISOString().slice(0, 10);
   }
 
-  function addMonths(dateIso, count) {
+  function addDays(dateIso, count) {
     const date = new Date(`${dateIso}T12:00:00`);
-    date.setMonth(date.getMonth() + count);
+    date.setDate(date.getDate() + count);
     return date.toISOString().slice(0, 10);
   }
 
@@ -191,20 +192,43 @@
     return date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
   }
 
-  function eventTableRows(list) {
-    if (!list.length) {
+  function eventTableRows(list, truncated) {
+    if (!list.length && !truncated) {
       return `<tr><td class="empty-row" colspan="3">Zurzeit keine Termine im gewählten Zeitraum</td></tr>`;
     }
-    return list.map((event) => `
+    const rows = list.map((event) => `
       <tr>
         <td class="col-day"><span class="wday">${escapeHtml(weekdayShort(event.date))}</span><span class="dnum">${escapeHtml(formatDate(event.date))}</span></td>
         <td class="col-time">${event.time ? escapeHtml(normalizeTime(event.time)) : ""}</td>
         <td class="col-title">${escapeHtml(event.title)}</td>
       </tr>
-    `).join("");
+    `);
+    if (truncated) {
+      rows.push(`<tr><td class="more-row" colspan="3">… weitere Termine auf daheimburger.de</td></tr>`);
+    }
+    return rows.join("");
   }
 
-  function printCopy(list, title) {
+  function reserveBlock() {
+    return `
+      <div class="print-reserve">
+        <div class="print-reserve-title">Fürs Frühstück reservieren</div>
+        <div class="print-reserve-note">Eine Tischreservierung ist nur fürs Frühstück nötig.</div>
+        <div class="print-reserve-row">
+          <div class="print-reserve-option">
+            <div class="print-reserve-label">per Telefon</div>
+            <div class="print-reserve-phone">07808 9438037</div>
+          </div>
+          <div class="print-reserve-option">
+            <div class="print-reserve-label">per Webseite</div>
+            <img src="/static/img/qr-reservierung.png" alt="QR-Code zur Reservierung unter daheimburger.de/reservierung">
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function printCopy(list, title, options) {
     return `
       <article class="print-copy">
         <header class="print-head">
@@ -220,37 +244,97 @@
               <th class="col-title">Veranstaltung</th>
             </tr>
           </thead>
-          <tbody>${eventTableRows(list)}</tbody>
+          <tbody>${eventTableRows(list, options.truncated)}</tbody>
         </table>
-        <div class="print-reserve">
-          <div class="print-reserve-title">Fürs Frühstück reservieren</div>
-          <div class="print-reserve-note">Eine Tischreservierung ist nur fürs Frühstück nötig.</div>
-          <div class="print-reserve-row">
-            <div class="print-reserve-option">
-              <div class="print-reserve-label">per Telefon</div>
-              <div class="print-reserve-phone">07808 9438037</div>
-            </div>
-            <div class="print-reserve-option">
-              <div class="print-reserve-label">per Webseite</div>
-              <img src="/static/img/qr-reservierung.png" alt="QR-Code zur Reservierung unter daheimburger.de/reservierung">
-            </div>
-          </div>
-        </div>
+        ${options.reserve ? reserveBlock() : ""}
       </article>
     `;
   }
 
-  function renderPreview() {
-    const mode = elements.printMode.value;
-    const title = elements.printTitle.value.trim() || autoTitle();
-    const list = previewEvents();
+  function sheetHtml(mode, list, title, options) {
     const copies = mode === "triple" ? 3 : 1;
-    elements.preview.className = `preview ${mode}`;
-    elements.preview.innerHTML = `
+    return `
       <div class="print-sheet">
-        ${Array.from({ length: copies }, () => printCopy(list, title)).join("")}
+        ${Array.from({ length: copies }, () => printCopy(list, title, options)).join("")}
       </div>
     `;
+  }
+
+  function reserveSheetHtml(count) {
+    const cards = Array.from({ length: count }, () => `
+      <article class="reserve-card">${reserveBlock()}</article>
+    `);
+    return `<div class="print-sheet">${cards.join("")}</div>`;
+  }
+
+  // Unsichtbarer Mess-Container in exakten Druckmaßen (CSS-mm): Was hier
+  // überläuft, würde auch beim Drucken abgeschnitten.
+  const measure = document.createElement("div");
+  measure.setAttribute("aria-hidden", "true");
+  document.body.appendChild(measure);
+
+  function fitsOnSheet(mode, html) {
+    measure.className = `preview ${mode} measure`;
+    measure.innerHTML = html;
+    const sheet = measure.querySelector(".print-sheet");
+    const fits = sheet.scrollHeight <= sheet.clientHeight + 1;
+    measure.innerHTML = "";
+    return fits;
+  }
+
+  function setPrintHint(text) {
+    elements.printHint.textContent = text;
+    elements.printHint.hidden = !text;
+  }
+
+  // So viele Reservieren-Kärtchen, wie auf ein A4-Hochblatt passen.
+  function fittedReserveCount() {
+    let count = 1;
+    while (count < 40 && fitsOnSheet("reserve", reserveSheetHtml(count + 1))) {
+      count += 1;
+    }
+    return count;
+  }
+
+  function renderPreview() {
+    const mode = elements.printMode.value;
+    elements.preview.className = `preview ${mode}`;
+
+    if (mode === "reserve") {
+      elements.preview.innerHTML = reserveSheetHtml(fittedReserveCount());
+      setPrintHint("");
+      return;
+    }
+
+    const title = elements.printTitle.value.trim() || autoTitle();
+    const list = previewEvents();
+    let hint = "";
+    let html = sheetHtml(mode, list, title, { reserve: true });
+
+    // Stufe 2: Passt nicht alles aufs Blatt, fällt zuerst der
+    // "Reservieren"-Block weg.
+    if (!fitsOnSheet(mode, html)) {
+      html = sheetHtml(mode, list, title, { reserve: false });
+      hint = "Damit alles auf eine A4-Seite passt, wird der „Reservieren“-Block weggelassen.";
+
+      // Stufe 3: Reicht auch das nicht, werden die hintersten Termine
+      // weggelassen und durch eine Hinweiszeile ersetzt.
+      if (!fitsOnSheet(mode, html)) {
+        let shown = list.length;
+        while (shown > 0) {
+          shown -= 1;
+          html = sheetHtml(mode, list.slice(0, shown), title, { reserve: false, truncated: true });
+          if (fitsOnSheet(mode, html)) break;
+        }
+        const hidden = list.length - shown;
+        hint = `${hidden} ${hidden === 1 ? "Termin passt" : "Termine passen"} nicht mehr auf die A4-Seite: `
+          + "Der „Reservieren“-Block wird weggelassen und die Liste endet mit "
+          + "„… weitere Termine auf daheimburger.de“. Tipp: Zeitraum verkürzen.";
+      }
+    }
+
+    elements.preview.innerHTML = html;
+    setPrintHint(hint);
   }
 
   function renderAll() {
@@ -263,7 +347,7 @@
   function setDefaultDates() {
     const today = todayIso();
     elements.printFrom.value = today;
-    elements.printTo.value = addMonths(today, 2);
+    elements.printTo.value = addDays(today, 30);
   }
 
   function parseIcsDate(value) {
@@ -691,7 +775,7 @@
     const mode = elements.printMode.value;
     const style = document.getElementById("dynamicPrintStyle") || document.createElement("style");
     style.id = "dynamicPrintStyle";
-    style.textContent = `@page { size: A4 ${mode === "poster" ? "portrait" : "landscape"}; margin: 0; }`;
+    style.textContent = `@page { size: A4 ${mode === "poster" || mode === "reserve" ? "portrait" : "landscape"}; margin: 0; }`;
     document.head.appendChild(style);
     renderPreview();
     window.print();
@@ -764,4 +848,12 @@
   initDatePickers();
   renderAll();
   loadCalendar(false);
+
+  // Logo und QR-Code vorladen und danach neu messen: Vorher steht die
+  // tatsächliche Logo-Höhe nicht fest, und die A4-Messung wäre zu knapp.
+  ["/static/img/daheimburger-logo.png", "/static/img/qr-reservierung.png"].forEach((src) => {
+    const img = new Image();
+    img.onload = renderPreview;
+    img.src = src;
+  });
 })();
