@@ -72,6 +72,10 @@ unten auf der Browser-Seite.
 Beteiligte Dateien: `launcher.py` (Starter mit Steuerfenster) und
 `build_windows.bat` (Build-Skript).
 
+Eine ausführliche Schritt-für-Schritt-Anleitung, wie der komplette Aufbau
+(Python-Backend, venv, Launcher, PyInstaller) funktioniert und wie man das
+für eine eigene Webseite nachmacht, steht in **[ANLEITUNG_EXE.md](ANLEITUNG_EXE.md)**.
+
 ## Wie die Kalenderdaten geladen werden
 
 Beim Öffnen der Seite ruft der Browser den Endpunkt `/api/ics` auf. Der Server
