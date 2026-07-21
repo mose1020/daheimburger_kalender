@@ -695,18 +695,52 @@ h2 {
   aspect-ratio: 210 / 297;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-auto-rows: min-content;
-  align-content: start;
+  /* Die Reihen teilen sich die volle Blatthöhe – kein leerer Streifen unten. */
+  grid-auto-rows: 1fr;
+  align-content: stretch;
 }
 
 /* Gestrichelte Linien zwischen den Kärtchen als Schnittkanten */
 .reserve-card {
-  padding: 8px 10px 14px;
+  position: relative;
+  padding: 10px 10px 14px;
   border-bottom: 1px dashed #9a9a9a;
+  display: grid;
+  align-content: center;
+}
+
+/* Unterste Reihe: keine Schnittlinie direkt an der Papierkante */
+.reserve-card:nth-last-child(-n+2) {
+  border-bottom: 0;
 }
 
 .reserve-card:nth-child(odd) {
   border-right: 1px dashed #9a9a9a;
+}
+
+/* Logo als blasses Wasserzeichen hinter dem Kärtchen-Inhalt */
+.reserve-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  background: url("../img/daheimburger-logo.png") center / contain no-repeat;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+/* Inhalt vor das Wasserzeichen heben */
+.reserve-card > * {
+  position: relative;
+}
+
+/* Schriftzug oben auf dem Kärtchen, an die Logo-Schrift angelehnt */
+.reserve-card-brand {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #111;
 }
 
 /* Die kleine Trennlinie über "Reservieren" braucht es im Kärtchen nicht. */
@@ -745,6 +779,13 @@ h2 {
   height: 297mm;
   min-height: 0;
   aspect-ratio: auto;
+}
+
+/* Beim Messen zählt die natürliche Kärtchenhöhe, nicht die gestreckte –
+   sonst würde die Maximalzahl falsch bestimmt. */
+.preview.measure.reserve .print-sheet {
+  grid-auto-rows: min-content;
+  align-content: start;
 }
 
 .empty-preview {

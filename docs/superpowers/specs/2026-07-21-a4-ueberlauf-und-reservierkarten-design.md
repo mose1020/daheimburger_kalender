@@ -41,6 +41,13 @@ gefüllt, wie hineinpassen (per Messung ermittelt, kein fester Wert). Gestrichel
 Linien zwischen den Kärtchen dienen als Schnittkanten. Terminliste, Überschrift
 und Kopf entfallen in diesem Modus; `@page` steht auf Hochformat.
 
+Jedes Kärtchen trägt oben den Schriftzug „Daheimburger Dorfcafé“ und das Logo
+als blasses Wasserzeichen im Hintergrund (`opacity` ≈ 0.12). Die Reihen strecken
+sich gleichmäßig über die volle Blatthöhe; gemessen wird weiterhin mit
+natürlicher Kärtchenhöhe, damit die Maximalzahl stimmt. Der gemeinsame
+„Reservieren“-Block der übrigen Formate bleibt unverändert – Schriftzug und
+Wasserzeichen hängen nur an der Kärtchen-Hülle.
+
 ## Nicht enthalten
 
 - Kein automatisches Verkleinern der Schrift (bewusst verworfen: Nutzer wünscht

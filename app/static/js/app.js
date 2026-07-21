@@ -262,7 +262,10 @@
 
   function reserveSheetHtml(count) {
     const cards = Array.from({ length: count }, () => `
-      <article class="reserve-card">${reserveBlock()}</article>
+      <article class="reserve-card">
+        <div class="reserve-card-brand">Daheimburger Dorfcafé</div>
+        ${reserveBlock()}
+      </article>
     `);
     return `<div class="print-sheet">${cards.join("")}</div>`;
   }
