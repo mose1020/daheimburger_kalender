@@ -718,12 +718,13 @@ h2 {
   border-right: 1px dashed #9a9a9a;
 }
 
-/* Logo als blasses Wasserzeichen hinter dem Kärtchen-Inhalt */
+/* Nur die Kaffeetasse des Logos als blasses Wasserzeichen – der volle
+   Schriftzug im Hintergrund machte den Text schlechter lesbar. */
 .reserve-card::before {
   content: "";
   position: absolute;
   inset: 8px;
-  background: url("../img/daheimburger-logo.png") center / contain no-repeat;
+  background: url("../img/daheimburger-tasse.png") center / auto 82% no-repeat;
   opacity: 0.12;
   pointer-events: none;
 }
