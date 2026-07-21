@@ -3,6 +3,7 @@
   const elements = {
     printFrom: document.getElementById("printFrom"),
     printTo: document.getElementById("printTo"),
+    printTitle: document.getElementById("printTitle"),
     reloadCalendar: document.getElementById("reloadCalendar"),
     addRow: document.getElementById("addRow"),
     clearRows: document.getElementById("clearRows"),
@@ -19,6 +20,7 @@
 
   let events = loadEvents();
   let editingEvent = null;
+  let lastAutoTitle = "";
 
   function todayIso() {
     return new Date().toISOString().slice(0, 10);
@@ -66,6 +68,18 @@
     const fromMonth = monthName(from);
     const toMonth = monthName(to);
     return fromMonth === toMonth ? fromMonth : `${fromMonth} / ${toMonth}`;
+  }
+
+  function syncTitle() {
+    // Überschrift mit dem Monat vorbelegen. Eine selbst eingetragene
+    // Überschrift bleibt stehen; ein geleertes Feld füllt sich wieder
+    // automatisch.
+    const auto = autoTitle();
+    const current = elements.printTitle.value.trim();
+    if (!current || current === lastAutoTitle) {
+      elements.printTitle.value = auto;
+    }
+    lastAutoTitle = auto;
   }
 
   function normalizeTime(value) {
@@ -173,20 +187,14 @@
     return date.toLocaleDateString("de-DE", { weekday: "short" }).replace(".", "");
   }
 
-  function shortDate(dateIso) {
-    if (!dateIso) return "";
-    const [, month, day] = dateIso.split("-");
-    return `${day}.${month}.`;
-  }
-
   function eventTableRows(list) {
     if (!list.length) {
       return `<tr><td class="empty-row" colspan="3">Zurzeit keine Termine im gewählten Zeitraum</td></tr>`;
     }
     return list.map((event) => `
       <tr>
-        <td class="col-day"><span class="wday">${escapeHtml(weekdayShort(event.date))}</span><span class="dnum">${escapeHtml(shortDate(event.date))}</span></td>
-        <td class="col-time">${event.time ? escapeHtml(normalizeTime(event.time)) + " Uhr" : ""}</td>
+        <td class="col-day"><span class="wday">${escapeHtml(weekdayShort(event.date))}</span><span class="dnum">${escapeHtml(formatDate(event.date))}</span></td>
+        <td class="col-time">${event.time ? escapeHtml(normalizeTime(event.time)) : ""}</td>
         <td class="col-title">${escapeHtml(event.title)}</td>
       </tr>
     `).join("");
@@ -197,26 +205,39 @@
       <article class="print-copy">
         <header class="print-head">
           <img class="print-logo" src="/static/img/daheimburger-logo.png" alt="Daheimburger Dorfcafé">
-          <div class="print-headings">
-            <div class="print-eyebrow">Unsere Öffnungszeiten</div>
-            <div class="print-title">${escapeHtml(title)}</div>
-          </div>
-          <div class="print-qr">
-            <img src="/static/img/qr-reservierung.png" alt="QR-Code zur Reservierung unter daheimburger.de/reservierung">
-            <div class="print-qr-label">Reservierung</div>
-          </div>
+          <div class="print-subtitle">Unsere Öffnungszeiten</div>
+          <div class="print-title">${escapeHtml(title)}</div>
         </header>
         <table class="print-table">
+          <thead>
+            <tr>
+              <th class="col-day">Datum</th>
+              <th class="col-time">Uhrzeit</th>
+              <th class="col-title">Veranstaltung</th>
+            </tr>
+          </thead>
           <tbody>${eventTableRows(list)}</tbody>
         </table>
-        <footer class="print-foot">Telefon: 07808 9438037</footer>
+        <div class="print-reserve">
+          <div class="print-reserve-title">Reservieren</div>
+          <div class="print-reserve-row">
+            <div class="print-reserve-option">
+              <div class="print-reserve-label">per Telefon</div>
+              <div class="print-reserve-phone">07808 9438037</div>
+            </div>
+            <div class="print-reserve-option">
+              <div class="print-reserve-label">per Webseite</div>
+              <img src="/static/img/qr-reservierung.png" alt="QR-Code zur Reservierung unter daheimburger.de/reservierung">
+            </div>
+          </div>
+        </div>
       </article>
     `;
   }
 
   function renderPreview() {
     const mode = elements.printMode.value;
-    const title = autoTitle();
+    const title = elements.printTitle.value.trim() || autoTitle();
     const list = previewEvents();
     const copies = mode === "triple" ? 3 : 1;
     elements.preview.className = `preview ${mode}`;
@@ -229,6 +250,7 @@
 
   function renderAll() {
     saveEvents();
+    syncTitle();
     renderEditor();
     renderPreview();
   }
@@ -653,6 +675,10 @@
       renderAll();
     });
   });
+
+  elements.printTitle.addEventListener("input", renderPreview);
+  // Beim Verlassen des Feldes ein geleertes Feld wieder mit dem Monat füllen.
+  elements.printTitle.addEventListener("change", renderAll);
 
   elements.printMode.addEventListener("change", renderPreview);
 
