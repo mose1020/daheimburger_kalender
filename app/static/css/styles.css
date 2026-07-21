@@ -240,17 +240,17 @@ h2 {
   background: #eeeeec;
 }
 
-/* Manuell hinzugefügte Termine (stehen nicht im Google-Kalender).
+/* Manuell hinzugefügte Termine (stehen nicht im Google-Kalender): grün.
    Nur in der Terminliste markiert – die Druckvorschau bleibt neutral. */
 .editor tbody tr.row-manual,
 .editor tbody tr.row-manual:nth-child(odd) {
-  background: #fdf3d8;
+  background: #e7f2de;
 }
 
-/* Hier bearbeitete Kalender-Termine (weichen vom Google-Kalender ab). */
+/* Hier bearbeitete Kalender-Termine (weichen vom Google-Kalender ab): gelb. */
 .editor tbody tr.row-edited,
 .editor tbody tr.row-edited:nth-child(odd) {
-  background: #e2efec;
+  background: #fdf3d8;
 }
 
 /* Hier gelöschte Kalender-Termine: bleiben durchgestrichen sichtbar,
@@ -298,8 +298,8 @@ h2 {
   margin-left: 8px;
   padding: 0.08rem 0.5rem;
   border-radius: 999px;
-  background: #eebf3f;
-  color: #4a3305;
+  background: #a6d38c;
+  color: #2b4a14;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -309,8 +309,8 @@ h2 {
 }
 
 .edited-badge {
-  background: #8fcac0;
-  color: #12403a;
+  background: #eebf3f;
+  color: #4a3305;
 }
 
 .deleted-badge {

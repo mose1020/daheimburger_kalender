@@ -32,16 +32,20 @@
     return date.toISOString().slice(0, 10);
   }
 
+  // Hinzugefügte, bearbeitete und gelöschte Termine gelten nur für die
+  // laufende Sitzung (sessionStorage übersteht das Neuladen der Seite,
+  // nicht aber einen Neustart der App) – danach zählt wieder der
+  // aktuelle Google-Kalender.
   function loadEvents() {
     try {
-      return JSON.parse(localStorage.getItem(storageKey)) || [];
+      return JSON.parse(sessionStorage.getItem(storageKey)) || [];
     } catch (error) {
       return [];
     }
   }
 
   function saveEvents() {
-    localStorage.setItem(storageKey, JSON.stringify(events));
+    sessionStorage.setItem(storageKey, JSON.stringify(events));
   }
 
   function formatDate(dateIso) {
@@ -750,6 +754,10 @@
     window.flatpickr(elements.printFrom, options);
     window.flatpickr(elements.printTo, options);
   }
+
+  // Altbestand aus früheren Versionen aufräumen, als die Termine noch
+  // dauerhaft im localStorage lagen.
+  localStorage.removeItem(storageKey);
 
   setDefaultDates();
   initDatePickers();

@@ -79,3 +79,6 @@ holt damit die ICS-Datei aus dem in der `.env` hinterlegten Google-Kalender und
 reicht sie durch (der direkte Abruf aus dem Browser scheitert an CORS). Über den
 Button „Kalender synchronisieren" lassen sich die Termine jederzeit neu laden;
 manuell hinzugefügte, angepasste und gelöschte Termine bleiben dabei erhalten.
+
+Solche Änderungen gelten allerdings nur für die laufende Sitzung: Beim nächsten
+Start der App wird wieder der aktuelle Stand des Google-Kalenders geladen.
