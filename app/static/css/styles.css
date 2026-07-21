@@ -582,6 +582,12 @@ h2 {
   font-size: 1.05rem;
 }
 
+.print-reserve-note {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: #333;
+}
+
 .print-reserve-row {
   margin-top: 6px;
   display: flex;
@@ -634,6 +640,10 @@ h2 {
 
 .preview.poster .print-reserve-title {
   font-size: 1.4rem;
+}
+
+.preview.poster .print-reserve-note {
+  font-size: 1rem;
 }
 
 .preview.poster .print-reserve-label {

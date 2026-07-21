@@ -223,7 +223,8 @@
           <tbody>${eventTableRows(list)}</tbody>
         </table>
         <div class="print-reserve">
-          <div class="print-reserve-title">Reservieren</div>
+          <div class="print-reserve-title">Fürs Frühstück reservieren</div>
+          <div class="print-reserve-note">Eine Tischreservierung ist nur fürs Frühstück nötig.</div>
           <div class="print-reserve-row">
             <div class="print-reserve-option">
               <div class="print-reserve-label">per Telefon</div>
